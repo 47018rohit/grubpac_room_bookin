@@ -1,0 +1,215 @@
+ROOM BOOKING DASHBOARD - ARCHITECTURE NOTES
+==========================================
+
+1. PROJECT STRUCTURE
+--------------------
+- /src
+  - /components: Reusable UI components
+    - /ui: shadcn/ui components (button, card, dialog, input, label, badge)
+    - RoomCard, Navbar, BookingModal, ProtectedRoute
+  - /pages: Main pages (Login, Dashboard, MyBookings)
+  - /store: Zustand state management (authStore, bookingStore)
+  - /services: API service layer (roomService.js for mock data)
+  - /lib: Utility functions (cn for className merging)
+  - App.jsx: Main routing configuration
+  - main.jsx: Application entry point
+- tailwind.config.js: Tailwind CSS configuration with shadcn theme
+- jsconfig.json: Path aliases (@/ for src/)
+
+2. STATE MANAGEMENT APPROACH
+-----------------------------
+Choice: Zustand with persistence middleware
+
+Why Zustand?
+- Minimal boilerplate compared to Redux or Context API
+- Built-in persistence middleware for localStorage
+- Simple, hook-based API
+- Better performance (no unnecessary re-renders)
+- Small bundle size (~1KB)
+- Easy to test and maintain
+- Scales well as app grows
+
+Implementation:
+- authStore: Manages user authentication state with persist middleware
+- bookingStore: Manages bookings and availability checks with persist middleware
+- Automatic localStorage synchronization
+- Selective state subscription (components only re-render when their slice changes)
+
+Alternative considered: Context API would work but causes more re-renders and requires more boilerplate.
+
+3. UI LIBRARY & COMPONENT REUSABILITY
+--------------------------------------
+Choice: shadcn/ui with Tailwind CSS
+
+Why shadcn/ui?
+- Copy-paste component library (no package dependency bloat)
+- Built on Radix UI primitives (accessible by default)
+- Fully customizable with Tailwind CSS
+- Type-safe with TypeScript support
+- Modern, professional design system
+- Consistent styling across the application
+
+Reusable components:
+- Button: Multiple variants (default, outline, ghost, destructive) with size options
+- Input: Accessible form inputs with proper focus states
+- Card: Flexible container with header, content, footer sections
+- Dialog: Modal component with overlay and animations
+- Badge: Tag-like component for amenities and status
+- Label: Accessible form labels
+- RoomCard: Custom component using shadcn primitives
+- Navbar: Navigation with icons from lucide-react
+- BookingModal: Dialog-based booking flow
+
+Benefits:
+- Accessible out of the box (ARIA attributes, keyboard navigation)
+- Consistent design language
+- Easy to customize and extend
+- Reduced CSS maintenance
+- Professional appearance
+
+4. ERROR HANDLING
+-----------------
+API Failures:
+- Try-catch blocks in async operations
+- Error state management in components
+- User-friendly error messages displayed
+- Retry functionality for failed requests
+
+Loading States:
+- Loading indicators during data fetching (Loader2 from lucide-react)
+- Disabled buttons during form submission
+- Skeleton states for better UX
+
+Empty States:
+- Clear messaging when no data available
+- Guidance for users on next actions
+- Icons to enhance visual feedback
+
+5. FORM VALIDATION
+------------------
+- Client-side validation for all forms
+- Email format validation
+- Password length requirements
+- Date validation (no past dates, end after start)
+- Real-time error feedback with destructive color scheme
+- Prevents invalid submissions
+
+6. AVAILABILITY CHECKING
+------------------------
+Logic:
+- Checks for date overlaps in existing bookings
+- Compares start/end dates for conflicts
+- Returns boolean availability status
+- Simulates API delay for realistic UX
+
+Formula: Booking conflicts if (newStart <= existingEnd && newEnd >= existingStart)
+
+7. PERFORMANCE OPTIMIZATIONS
+-----------------------------
+Current:
+- useMemo for sorted bookings list (prevents unnecessary re-sorting)
+- Proper key usage in lists (room.id, booking.id)
+- Zustand selective subscriptions (minimal re-renders)
+- localStorage for data persistence (reduces API calls)
+- Tailwind CSS (no runtime CSS-in-JS overhead)
+
+For 1000+ rooms:
+- Implement pagination (show 20-50 rooms per page)
+- Add search and filter functionality
+- Use virtualization (react-window) for long lists
+- Implement lazy loading for images
+- Add debouncing for search inputs
+- Consider server-side filtering and pagination
+- Cache room data with expiration
+- Use React.memo for RoomCard components
+- Implement infinite scroll
+
+8. ROUTING & PROTECTION
+------------------------
+- React Router for navigation
+- ProtectedRoute component guards dashboard and bookings
+- Redirects unauthenticated users to login
+- Zustand provides instant auth state (no loading flicker)
+- Automatic redirect after login
+
+9. RESPONSIVE DESIGN
+--------------------
+- Tailwind CSS utility-first approach
+- Mobile-first responsive design
+- Breakpoints: sm (640px), md (768px), lg (1024px)
+- Grid layout adapts to screen size
+- Touch-friendly button sizes
+- Readable font sizes on all devices
+- Container max-width for large screens
+
+10. EDGE CASES HANDLED
+----------------------
+- Past date selection prevented
+- End date before start date validation
+- Overlapping bookings blocked
+- Empty states for no rooms/bookings
+- API failure with retry option
+- Form validation before submission
+- Loading states prevent duplicate submissions
+- localStorage fallback if empty
+- Dialog close on overlay click
+
+11. FUTURE ENHANCEMENTS
+-----------------------
+If scaling:
+- Add backend API integration
+- Implement real authentication (JWT)
+- Add payment processing (Stripe)
+- Email confirmations
+- Booking cancellation
+- Room reviews and ratings
+- Admin panel for room management
+- Advanced filtering (price range, amenities)
+- Calendar view for availability
+- Multi-language support (i18n)
+- Dark mode support
+- Image optimization and CDN
+- Progressive Web App (PWA)
+
+12. TESTING STRATEGY
+--------------------
+Recommended tests:
+- Unit tests for validation functions
+- Component tests for UI elements (React Testing Library)
+- Integration tests for booking flow
+- E2E tests for critical user paths (Playwright/Cypress)
+- Mock API responses for consistency
+- Zustand store tests
+- Accessibility tests (axe-core)
+
+13. ACCESSIBILITY
+-----------------
+- Radix UI primitives (WCAG compliant)
+- Semantic HTML elements
+- Form labels properly associated
+- Keyboard navigation support
+- Focus states on interactive elements
+- Error messages announced
+- Color contrast meets WCAG AA standards
+- Screen reader friendly
+- ARIA attributes where needed
+- Focus trap in dialogs
+
+14. STYLING APPROACH
+--------------------
+- Tailwind CSS for utility-first styling
+- shadcn/ui design tokens (CSS variables)
+- Consistent spacing and sizing
+- Color palette with semantic naming
+- Dark mode ready (CSS variables)
+- No CSS conflicts (scoped by Tailwind)
+- Easy theme customization
+- cn() utility for conditional classes
+
+15. ICONS & ASSETS
+------------------
+- Lucide React for icons (tree-shakeable)
+- Consistent icon sizing
+- Semantic icon usage
+- Placeholder images for rooms
+- SVG icons for scalability
